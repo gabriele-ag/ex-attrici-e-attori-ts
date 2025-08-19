@@ -35,3 +35,128 @@ type Actress = Person & {
   awards: string,
   nationality: Nationality,
 }
+
+
+// 📌 Milestone 3
+// Crea una funzione getActress che, dato un id, effettua una chiamata a:
+
+// GET /actresses/:id
+// La funzione deve restituire l’oggetto Actress, se esiste, oppure null se non trovato.
+
+// Utilizza un type guard chiamato isActress per assicurarti che la struttura del dato ricevuto sia corretta.
+
+
+
+function isActress(data: unknown): data is Actress {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "id" in data && typeof data.id === "number" &&
+    "name" in data && typeof data.name === "string" &&
+    "birth_year" in data && typeof data.birth_year === "number" &&
+    "death_year" in data && typeof data.death_year === "number" &&
+    "biography" in data && typeof data.biography === "string" &&
+    "image" in data && typeof data.image === "string" &&
+    "most_famous_movies" in data && 
+    Array.isArray(data.most_famous_movies) && 
+    data.most_famous_movies.length === 3 && 
+    data.most_famous_movies.every(curElem => typeof curElem === "string") &&
+    "awards" in data && typeof data.awards === "string" &&
+    "nationality" in data && typeof data.nationality === "string"
+  )
+}
+
+async function getActress(id: number): Promise<Actress | null> {
+  try {
+
+    const response = await fetch(`http://localhost:3333/actresses/${id}`);
+    const data: unknown = await response.json();
+    if (!isActress(data)) {
+      throw new Error("Formato non valido")
+    }
+    return data;
+
+  } catch(error) {
+
+    if (error instanceof Error) {
+      console.error("Errore nel recuperare i dati dell'attrice", error)
+    } else {
+      console.error("Errore sconosciuto", error)
+    }
+
+    return null;
+
+  }
+}
+
+async function testActress() {
+  const actress = await getActress(3);
+  console.log("Attrice trovata:", actress);
+}
+
+testActress();
+
+
+// 📌 Milestone 4
+// Crea una funzione getAllActresses che chiama:
+
+// GET /actresses
+// La funzione deve restituire un array di oggetti Actress.
+
+// Può essere anche un array vuoto.
+
+
+async function getAllActresses(): Promise<Actress[]> {
+  try {
+    const response = await fetch("http://localhost:3333/actresses");
+    const data: unknown = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("La risposta non è un array");
+    }
+    return data
+
+  } catch(error) {
+    console.error("Errore nel recuperare i dati delle attrici:", error)
+    return []
+  }
+
+}
+
+async function testActresses() {
+  const attrici = await getAllActresses();
+  console.log("Attrici trovate:", attrici);
+}
+
+testActresses();
+
+
+// 📌 Milestone 5
+// Crea una funzione getActresses che riceve un array di numeri (gli id delle attrici).
+
+// Per ogni id nell’array, usa la funzione getActress che hai creato nella Milestone 3 per recuperare l’attrice corrispondente.
+
+// L'obiettivo è ottenere una lista di risultati in parallelo, quindi dovrai usare Promise.all.
+
+// La funzione deve restituire un array contenente elementi di tipo Actress oppure null (se l’attrice non è stata trovata)
+
+async function getActresses(ids: number[]) : Promise<(Actress | null)[]> {
+  const actresses = ids.map((id) => getActress(id))
+  const result = await Promise.all(actresses)
+  return result
+}
+
+async function testGetActresses() {
+  const ids = [5,2,3]
+  const currentActresses = await getActresses(ids)
+
+  currentActresses.forEach((attrice) => {
+    if (attrice) {
+      console.log(`${attrice.name}`);
+    } else {
+      console.log(`Attrice non trovata`);
+    }
+  });
+}
+
+testGetActresses()
